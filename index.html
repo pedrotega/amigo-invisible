@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a1f2b">
+<title>Amigo Invisible</title>
+<style>
+  :root {
+    --bg: #142540;
+    --cream: #fbf6ef;
+    --ink: #2b2220;
+    --muted: #7d6f69;
+    --red: #b3263a;
+    --red-dark: #7a1f2b;
+    --green: #2f6b4f;
+    --card: #ffffff;
+    --line: #eadfd3;
+    --gold: #d9a441;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(ellipse at top, #22406b 0%, var(--bg) 60%) fixed, var(--bg);
+    color: #f5efe6;
+    min-height: 100%;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  header {
+    background: var(--red-dark);
+    color: #fff;
+    padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 5;
+    box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  main { position: relative; z-index: 2; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  header button { background: rgba(255,255,255,.15); color: #fff; border: 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(120px + env(safe-area-inset-bottom)); }
+  .hidden { display: none !important; }
+
+  /* ---------- Setup ---------- */
+  .hint { color: #b9c6da; font-size: 15px; margin: 4px 2px 16px; }
+  .group {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 14px; color: var(--ink);
+  }
+  .group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .group-head input {
+    flex: 1; font-size: 18px; font-weight: 700; border: 0; background: transparent; padding: 6px 2px; color: var(--ink);
+    border-bottom: 2px solid transparent;
+  }
+  .group-head input:focus { outline: none; border-bottom-color: var(--gold); }
+  .count { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .member { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+  .member .info { flex: 1; min-width: 0; }
+  .member .name { font-weight: 600; }
+  .member .email { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-btn {
+    border: 0; background: #f3ebe2; color: var(--ink); width: 36px; height: 36px; border-radius: 10px;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .add-member { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+  .add-member input { min-width: 0; }
+  .add-member .email-in { grid-column: 1 / 2; }
+  input[type=text], input[type=email] {
+    font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fffdfa; width: 100%;
+  }
+  input:focus { outline: 2px solid var(--gold); outline-offset: 0; }
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 14px; padding: 15px 18px;
+    font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:disabled { background: #d7c7c0; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,.06); color: #fff; border: 2px dashed rgba(255,255,255,.4); }
+  .btn-soft { background: #f3ebe2; color: var(--ink); }
+  .btn-small { padding: 11px 14px; font-size: 15px; width: auto; }
+  .btn + .btn { margin-top: 10px; }
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, rgba(20,37,64,0)); z-index: 3;
+  }
+  .bottom-bar .inner { max-width: 520px; margin: 0 auto; }
+  .error { color: #ffb4b4; font-size: 14px; text-align: center; margin: 0 0 8px; min-height: 1em; }
+
+  /* ---------- Reveal ---------- */
+  .progress { text-align: center; color: #b9c6da; font-size: 14px; margin: 6px 0 14px; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .progress-bar div { height: 100%; background: var(--gold); transition: width .4s; }
+  .scene { perspective: 1200px; margin: 0 auto 20px; width: 100%; max-width: 360px; aspect-ratio: 3 / 4; }
+  .flip {
+    position: relative; width: 100%; height: 100%;
+    transition: transform .7s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; cursor: pointer;
+  }
+  .flip.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px; text-align: center; box-shadow: 0 14px 40px rgba(122,31,43,.25);
+  }
+  .front {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 14px, transparent 14px 28px),
+      linear-gradient(160deg, var(--red) 0%, var(--red-dark) 100%);
+    color: #fff;
+  }
+  .front::before, .back::before {
+    content: ""; position: absolute; inset: 12px; border: 2px solid rgba(217,164,65,.7); border-radius: 16px; pointer-events: none;
+  }
+  .back { background: #fff; color: var(--ink); transform: rotateY(180deg); }
+  .face .label { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; opacity: .85; }
+  .face .big { font-size: clamp(30px, 9vw, 42px); font-weight: 800; margin: 10px 0; word-break: break-word; line-height: 1.15; }
+  .face .sub { font-size: 15px; opacity: .85; }
+  .face .gift { font-size: 54px; margin-bottom: 8px; }
+  .back .big { color: var(--red); }
+  .tap { margin-top: 22px; font-size: 14px; background: rgba(255,255,255,.18); padding: 8px 14px; border-radius: 999px; }
+  .done-card { text-align: center; padding: 40px 10px; }
+  .done-card .gift { font-size: 72px; }
+  .done-card h2 { margin: 10px 0 6px; }
+
+  /* ---------- Modal ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(43,34,32,.5); display: flex; align-items: flex-end; justify-content: center; z-index: 20;
+  }
+  .modal {
+    background: var(--cream); color: var(--ink); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0;
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .modal h3 { margin: 0 0 6px; }
+  .modal p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .modal input { margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { margin: 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 30;
+    opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header>
+  <h1>🎁 Amigo Invisible</h1>
+  <button id="headerBtn" class="hidden"></button>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section id="setup">
+    <p class="hint">Crea los grupos (familias, parejas, equipos…) y añade a sus miembros. Nadie regalará a alguien de su mismo grupo. El email es opcional.</p>
+    <div id="groups"></div>
+    <button class="btn btn-ghost" id="addGroup">+ Añadir grupo</button>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="reveal" class="hidden">
+    <div class="progress">
+      <span id="progressText"></span>
+      <div class="progress-bar"><div id="progressFill"></div></div>
+    </div>
+    <div class="scene">
+      <div class="flip" id="flip">
+        <div class="face front">
+          <div class="gift">🎄</div>
+          <div class="label">Turno de</div>
+          <div class="big" id="giverName"></div>
+          <div class="sub">Pásale el teléfono</div>
+          <div class="tap">Toca para girar la tarjeta</div>
+        </div>
+        <div class="face back">
+          <div class="gift">🎁</div>
+          <div class="label" id="backLabel"></div>
+          <div class="big" id="receiverName"></div>
+          <div class="sub" id="receiverGroup"></div>
+        </div>
+      </div>
+    </div>
+    <div id="frontActions">
+      <button class="btn btn-primary" id="flipBtn">Girar tarjeta</button>
+      <button class="btn btn-soft" id="absentBtn">✉️ No está aquí · enviar por email</button>
+      <button class="btn btn-soft" id="laterBtn">Más tarde</button>
+    </div>
+    <div id="backActions" class="hidden">
+      <button class="btn btn-soft" id="selfMailBtn">✉️ Enviármelo por email</button>
+      <button class="btn btn-primary" id="nextBtn">Ocultar y pasar al siguiente</button>
+    </div>
+  </section>
+
+  <!-- LINK (abierto desde el email) -->
+  <section id="link" class="hidden">
+    <p class="hint" style="text-align:center">Tu resultado del sorteo del amigo invisible</p>
+    <div class="scene">
+      <div class="flip" id="linkFlip">
+        <div class="face front">
+          <div class="gift">🎄</div>
+          <div class="label">Hola</div>
+          <div class="big" id="linkGiver"></div>
+          <div class="sub">¿Listo para descubrirlo?</div>
+          <div class="tap">Toca para girar la tarjeta</div>
+        </div>
+        <div class="face back">
+          <div class="gift">🎁</div>
+          <div class="label">Tu amigo invisible es</div>
+          <div class="big" id="linkReceiver"></div>
+          <div class="sub" id="linkGroup"></div>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="linkHint" style="text-align:center">🤫 ¡Guarda el secreto!</p>
+    <button class="btn btn-soft" id="linkHideBtn">Ocultar</button>
+  </section>
+  <section id="linkError" class="hidden">
+    <div class="done-card">
+      <div class="gift">🔗</div>
+      <h2>Enlace no válido</h2>
+      <p class="hint">Parece que el enlace está incompleto. Ábrelo de nuevo desde el email.</p>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" class="hidden">
+    <div class="done-card">
+      <div class="gift">🎉</div>
+      <h2>¡Sorteo completado!</h2>
+      <p class="hint">Todos saben ya a quién tienen que regalar.</p>
+    </div>
+    <button class="btn btn-primary" id="newDrawBtn">Nuevo sorteo</button>
+  </section>
+</main>
+
+<div class="bottom-bar" id="setupBar">
+  <div class="inner">
+    <p class="error" id="setupError"></p>
+    <button class="btn btn-primary" id="startBtn">Hacer el sorteo</button>
+  </div>
+</div>
+
+<div class="modal-bg hidden" id="modalBg">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORE = 'amigo-invisible-v1';
+  const $ = id => document.getElementById(id);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+  // ---------- State ----------
+  let state = load() || {
+    groups: [
+      { id: uid(), name: 'Grupo 1', members: [] },
+      { id: uid(), name: 'Grupo 2', members: [] }
+    ],
+    draw: null // { assign: {giverId: receiverId}, queue: [giverId], doneCount, total }
+  };
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
+  function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+
+  function allMembers() {
+    const out = [];
+    state.groups.forEach(g => g.members.forEach(m => out.push({ ...m, groupId: g.id, groupName: g.name })));
+    return out;
+  }
+  const findMember = id => allMembers().find(m => m.id === id);
+  function findMemberRef(id) {
+    for (const g of state.groups) { const m = g.members.find(x => x.id === id); if (m) return m; }
+  }
+
+  // ---------- Toast & modal ----------
+  let toastT;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function openModal(html) { $('modal').innerHTML = html; $('modalBg').classList.remove('hidden'); }
+  function closeModal() { $('modalBg').classList.add('hidden'); $('modal').innerHTML = ''; }
+  $('modalBg').addEventListener('click', e => { if (e.target === $('modalBg')) closeModal(); });
+
+  // ---------- Setup rendering ----------
+  function renderSetup() {
+    const wrap = $('groups');
+    wrap.innerHTML = state.groups.map(g => `
+      <div class="group" data-gid="${g.id}">
+        <div class="group-head">
+          <input type="text" value="${esc(g.name)}" data-act="rename" aria-label="Nombre del grupo">
+          <span class="count">${g.members.length} ${g.members.length === 1 ? 'miembro' : 'miembros'}</span>
+          <button class="icon-btn" data-act="delGroup" aria-label="Eliminar grupo">🗑</button>
+        </div>
+        ${g.members.map(m => `
+          <div class="member" data-mid="${m.id}">
+            <div class="info">
+              <div class="name">${esc(m.name)}</div>
+              <div class="email">${m.email ? esc(m.email) : 'sin email'}</div>
+            </div>
+            <button class="icon-btn" data-act="editMember" aria-label="Editar">✏️</button>
+            <button class="icon-btn" data-act="delMember" aria-label="Eliminar">✕</button>
+          </div>`).join('')}
+        <form class="add-member" data-act="addMember">
+          <input type="text" name="name" placeholder="Nombre" autocomplete="off" enterkeyhint="next">
+          <button class="btn btn-green btn-small" type="submit">Añadir</button>
+          <input class="email-in" type="email" name="email" placeholder="Email (opcional)" autocomplete="off" enterkeyhint="done">
+        </form>
+      </div>`).join('');
+  }
+
+  $('groups').addEventListener('change', e => {
+    if (e.target.dataset.act === 'rename') {
+      const g = state.groups.find(x => x.id === e.target.closest('.group').dataset.gid);
+      g.name = e.target.value.trim() || 'Grupo';
+      save();
+    }
+  });
+  $('groups').addEventListener('submit', e => {
+    e.preventDefault();
+    const form = e.target;
+    const g = state.groups.find(x => x.id === form.closest('.group').dataset.gid);
+    const name = form.name.value.trim();
+    const email = form.email.value.trim();
+    if (!name) { form.name.focus(); return; }
+    if (email && !validEmail(email)) { toast('El email no parece válido'); form.email.focus(); return; }
+    g.members.push({ id: uid(), name, email });
+    save(); renderSetup();
+    const newForm = document.querySelector(`.group[data-gid="${g.id}"] form`);
+    newForm.name.focus();
+  });
+  // Pressing enter in the name field submits only if name filled; otherwise jump to email
+  $('groups').addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const act = btn.dataset.act;
+    const gEl = btn.closest('.group');
+    const g = gEl && state.groups.find(x => x.id === gEl.dataset.gid);
+    if (act === 'delGroup') {
+      if (g.members.length && !confirm(`¿Eliminar "${g.name}" y sus ${g.members.length} miembros?`)) return;
+      state.groups = state.groups.filter(x => x !== g);
+      save(); renderSetup();
+    } else if (act === 'delMember') {
+      const mid = btn.closest('.member').dataset.mid;
+      g.members = g.members.filter(m => m.id !== mid);
+      save(); renderSetup();
+    } else if (act === 'editMember') {
+      const m = g.members.find(x => x.id === btn.closest('.member').dataset.mid);
+      openModal(`
+        <h3>Editar miembro</h3>
+        <form id="editForm">
+          <input type="text" name="name" value="${esc(m.name)}" placeholder="Nombre">
+          <input type="email" name="email" value="${esc(m.email || '')}" placeholder="Email (opcional)">
+          <div class="row">
+            <button type="button" class="btn btn-soft" id="mCancel">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>`);
+      $('mCancel').onclick = closeModal;
+      $('editForm').onsubmit = ev => {
+        ev.preventDefault();
+        const f = ev.target, name = f.name.value.trim(), email = f.email.value.trim();
+        if (!name) return;
+        if (email && !validEmail(email)) { toast('El email no parece válido'); return; }
+        m.name = name; m.email = email; save(); closeModal(); renderSetup();
+      };
+    }
+  });
+
+  $('addGroup').addEventListener('click', () => {
+    state.groups.push({ id: uid(), name: `Grupo ${state.groups.length + 1}`, members: [] });
+    save(); renderSetup();
+    const last = $('groups').lastElementChild;
+    last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    last.querySelector('[data-act=rename]').select();
+  });
+
+  // ---------- Draw algorithm ----------
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function validate() {
+    const people = allMembers();
+    const nonEmpty = state.groups.filter(g => g.members.length);
+    if (people.length < 2) return 'Añade al menos dos personas.';
+    if (nonEmpty.length < 2) return 'Hacen falta al menos dos grupos con miembros.';
+    const max = Math.max(...nonEmpty.map(g => g.members.length));
+    if (max * 2 > people.length) {
+      const big = nonEmpty.find(g => g.members.length === max);
+      return `"${big.name}" tiene demasiados miembros: ningún grupo puede tener más de la mitad de las personas (${max} de ${people.length}).`;
+    }
+    return null;
+  }
+  // Each giver -> one receiver from another group; each receiver receives exactly once.
+  function makeAssignment(people) {
+    const sizeOf = {};
+    people.forEach(p => sizeOf[p.groupId] = (sizeOf[p.groupId] || 0) + 1);
+    for (let attempt = 0; attempt < 200; attempt++) {
+      // Most-constrained givers first (largest groups), random within same size
+      const givers = shuffle(people).sort((a, b) => sizeOf[b.groupId] - sizeOf[a.groupId]);
+      const used = new Set();
+      const assign = {};
+      let steps = 0;
+      const bt = i => {
+        if (i === givers.length) return true;
+        if (++steps > 50000) return false;
+        const g = givers[i];
+        for (const r of shuffle(people)) {
+          if (used.has(r.id) || r.groupId === g.groupId) continue;
+          used.add(r.id); assign[g.id] = r.id;
+          if (bt(i + 1)) return true;
+          used.delete(r.id); delete assign[g.id];
+        }
+        return false;
+      };
+      if (bt(0)) return assign;
+    }
+    return null;
+  }
+
+  $('startBtn').addEventListener('click', () => {
+    const err = validate();
+    $('setupError').textContent = err || '';
+    if (err) return;
+    const people = allMembers();
+    const assign = makeAssignment(people);
+    if (!assign) { $('setupError').textContent = 'No se ha podido hacer el sorteo. Revisa los grupos.'; return; }
+    state.draw = { assign, queue: people.map(p => p.id), doneCount: 0, total: people.length };
+    save();
+    showView('reveal');
+    renderReveal(true);
+  });
+
+  // ---------- Reveal ----------
+  let flipped = false;
+  function renderReveal(resetCard) {
+    const d = state.draw;
+    if (!d.queue.length) { showView('done'); return; }
+    const giver = findMember(d.queue[0]);
+    $('giverName').textContent = giver.name;
+    $('progressText').textContent = `${d.doneCount} de ${d.total} completados`;
+    $('progressFill').style.width = (d.doneCount / d.total * 100) + '%';
+    $('laterBtn').classList.toggle('hidden', d.queue.length < 2);
+    if (resetCard) setFlipped(false);
+  }
+  function setFlipped(v) {
+    flipped = v;
+    $('flip').classList.toggle('flipped', v);
+    $('frontActions').classList.toggle('hidden', v);
+    $('backActions').classList.toggle('hidden', !v);
+  }
+  function flipToBack() {
+    if (flipped) return;
+    const d = state.draw;
+    const giver = findMember(d.queue[0]);
+    const rec = findMember(d.assign[giver.id]);
+    $('backLabel').textContent = `${giver.name}, tu amigo invisible es`;
+    $('receiverName').textContent = rec.name;
+    $('receiverGroup').textContent = rec.groupName;
+    setFlipped(true);
+  }
+  function completeCurrent() {
+    const d = state.draw;
+    d.queue.shift(); d.doneCount++;
+    save();
+  }
+  $('flip').addEventListener('click', () => { if (!flipped) flipToBack(); });
+  $('flipBtn').addEventListener('click', flipToBack);
+  $('nextBtn').addEventListener('click', () => {
+    completeCurrent();
+    setFlipped(false);
+    // Clear the secret once the card has turned away
+    setTimeout(() => { if (!flipped) { $('receiverName').textContent = ''; $('backLabel').textContent = ''; $('receiverGroup').textContent = ''; } }, 750);
+    renderReveal(false);
+  });
+  $('laterBtn').addEventListener('click', () => {
+    const d = state.draw;
+    d.queue.push(d.queue.shift()); save();
+    renderReveal(false);
+    toast('Le tocará al final');
+  });
+
+  // ---------- Email ----------
+  // The result travels inside the link, scrambled so it can't be read in the email text.
+  const KEY = 'amigo-invisible-🎁';
+  function encodeResult(obj) {
+    const k = new TextEncoder().encode(KEY);
+    const bytes = new TextEncoder().encode(JSON.stringify(obj)).map((b, i) => b ^ k[i % k.length] ^ (i * 31 & 255));
+    let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeResult(str) {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+    const k = new TextEncoder().encode(KEY);
+    const bytes = Uint8Array.from(bin, (c, i) => c.charCodeAt(0) ^ k[i % k.length] ^ (i * 31 & 255));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function revealLink(giver, rec) {
+    const base = location.href.split(/[?#]/)[0];
+    return `${base}#v=${encodeResult({ g: giver.name, r: rec.name, gr: rec.groupName })}`;
+  }
+  function mailtoFor(giver, rec) {
+    const subject = '🎁 Tu amigo invisible';
+    const body =
+`Hola ${giver.name}:
+
+Ya se ha hecho el sorteo del amigo invisible. Abre este enlace para descubrir a quién te toca regalar:
+
+${revealLink(giver, rec)}
+
+¡Guarda el secreto! 🤫`;
+    return `mailto:${encodeURIComponent(giver.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  function askEmailThen(giverId, intro, onReady) {
+    const ref = findMemberRef(giverId);
+    openModal(`
+      <h3>Enviar por email</h3>
+      <p>${intro}</p>
+      <form id="mailForm">
+        <input type="email" name="email" value="${esc(ref.email || '')}" placeholder="email@ejemplo.com" autocomplete="email">
+        <div class="row">
+          <button type="button" class="btn btn-soft" id="mCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Abrir email</button>
+        </div>
+      </form>`);
+    $('mCancel').onclick = closeModal;
+    const f = $('mailForm');
+    if (!ref.email) f.email.focus();
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const email = f.email.value.trim();
+      if (!validEmail(email)) { toast('Escribe un email válido'); return; }
+      ref.email = email; save();
+      closeModal();
+      onReady();
+    };
+  }
+  function openMail(giverId) {
+    const giver = findMember(giverId);
+    const rec = findMember(state.draw.assign[giverId]);
+    window.location.href = mailtoFor(giver, rec);
+  }
+
+  $('selfMailBtn').addEventListener('click', () => {
+    const id = state.draw.queue[0];
+    const g = findMember(id);
+    askEmailThen(id, `Se abrirá tu app de correo con el mensaje listo para ${esc(g.name)}. Solo tienes que pulsar enviar.`,
+      () => openMail(id));
+  });
+  $('absentBtn').addEventListener('click', () => {
+    const id = state.draw.queue[0];
+    const g = findMember(id);
+    askEmailThen(id,
+      `Se abrirá la app de correo con un mensaje para <b>${esc(g.name)}</b>. El texto solo lleva un enlace: el resultado no se ve en el email.`,
+      () => {
+        openMail(id);
+        completeCurrent();
+        renderReveal(false);
+        toast(`Email preparado para ${g.name}`);
+      });
+  });
+
+  // ---------- Views ----------
+  function showView(v) {
+    ['setup', 'reveal', 'done', 'link', 'linkError'].forEach(x => $(x).classList.toggle('hidden', x !== v));
+    $('setupBar').classList.toggle('hidden', v !== 'setup');
+    const hb = $('headerBtn');
+    if (v === 'setup' || v === 'link' || v === 'linkError') hb.classList.add('hidden');
+    else {
+      hb.classList.remove('hidden');
+      hb.textContent = v === 'reveal' ? 'Cancelar sorteo' : 'Editar grupos';
+    }
+    window.scrollTo(0, 0);
+  }
+  $('headerBtn').addEventListener('click', () => {
+    if (state.draw && state.draw.queue.length && !confirm('¿Cancelar el sorteo? Se perderán las asignaciones y habrá que repetirlo.')) return;
+    state.draw = null; save();
+    renderSetup(); showView('setup');
+  });
+  $('newDrawBtn').addEventListener('click', () => {
+    state.draw = null; save();
+    renderSetup(); showView('setup');
+  });
+
+  // ---------- Snow ----------
+  (function snow() {
+    const c = $('snow'), ctx = c.getContext('2d');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w, h, dpr, flakes = [];
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      c.width = w * dpr; c.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(120, w * h / 6000));
+      while (flakes.length < n) flakes.push(makeFlake(true));
+      flakes.length = n;
+    }
+    function makeFlake(anywhere) {
+      const r = Math.random() * 2.6 + 0.8;
+      return {
+        x: Math.random() * w, y: anywhere ? Math.random() * h : -10,
+        r, vy: r * 0.35 + 0.25, phase: Math.random() * Math.PI * 2,
+        sway: Math.random() * 0.6 + 0.2, a: Math.random() * 0.5 + 0.45
+      };
+    }
+    function draw(t) {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        if (!reduced) {
+          f.y += f.vy;
+          f.x += Math.sin(t / 1400 + f.phase) * f.sway * 0.5;
+          if (f.y > h + 10) Object.assign(f, makeFlake(false));
+          if (f.x > w + 10) f.x = -10; else if (f.x < -10) f.x = w + 10;
+        }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        ctx.fill();
+      }
+      if (!reduced) requestAnimationFrame(draw);
+    }
+    addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(draw);
+  })();
+
+  // ---------- Init ----------
+  // The result lives after '#', which browsers never send to the server.
+  const linkParam = new URLSearchParams(location.hash.slice(1)).get('v');
+  if (linkParam !== null) {
+    // Opened from an email link: only show that person's card, never touch saved data.
+    let res = null;
+    try { res = decodeResult(linkParam); } catch {}
+    if (res && res.g && res.r) {
+      $('linkGiver').textContent = res.g;
+      $('linkReceiver').textContent = res.r;
+      $('linkGroup').textContent = res.gr || '';
+      document.title = '🎁 Tu amigo invisible';
+      const lf = $('linkFlip');
+      lf.addEventListener('click', () => lf.classList.toggle('flipped'));
+      $('linkHideBtn').addEventListener('click', () => lf.classList.remove('flipped'));
+      showView('link');
+    } else showView('linkError');
+    addEventListener('hashchange', () => location.reload());
+    return;
+  }
+
+  renderSetup();
+  if (state.draw) {
+    if (state.draw.queue.length) { showView('reveal'); renderReveal(true); }
+    else showView('done');
+  } else showView('setup');
+})();
+</script>
+</body>
+</html>
